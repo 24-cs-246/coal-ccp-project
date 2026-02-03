@@ -1,0 +1,124 @@
+.MODEL SMALL
+.STACK 100h
+
+.DATA
+fileName db "records.txt",0
+inputBuf db 200 dup(0)
+
+menu db 13,10,"REMOTE AREA RESOURCE SYSTEM",13,10
+     db "1. Insert Data",13,10
+     db "2. Show Records",13,10
+     db "3. Quit",13,10
+     db "Select Option: $"
+
+addMsg db 13,10,"Enter full record (e.g., 1 Ali 5 60 20 5): $"
+errMsg db 13,10,"File error!$"
+fileH dw ?
+
+.CODE
+MAIN PROC
+    mov ax,@data
+    mov ds,ax
+
+MAIN_MENU:
+    lea dx,menu
+    mov ah,09h
+    int 21h
+
+    mov ah,01h
+    int 21h
+    sub al,'0'         
+
+    cmp al,1
+    je INSERT
+    cmp al,2
+    je SHOW
+    cmp al,3
+    je QUIT
+    jmp MAIN_MENU
+
+
+INSERT:
+    lea dx,addMsg
+    mov ah,09h
+    int 21h
+
+    
+    lea dx,inputBuf
+    mov ah,0Ah
+    int 21h
+
+    
+    mov ah,3Dh
+    mov al,2           
+    lea dx,fileName
+    int 21h
+    jc CREATE_FILE
+    mov fileH,ax
+    jmp WRITE_FILE
+
+
+CREATE_FILE:
+    mov ah,3Ch        
+    mov cx,0
+    lea dx,fileName
+    int 21h
+    jc FILE_ERROR
+    mov fileH,ax
+
+WRITE_FILE:
+    
+    mov ah,42h
+    mov al,2          
+    mov bx,fileH
+    xor cx,cx
+    xor dx,dx
+    int 21h
+
+    mov ah,40h
+    mov bx,fileH
+    lea dx,inputBuf+2
+    mov cl,inputBuf+1
+    int 21h
+
+    mov ah,3Eh
+    mov bx,fileH
+    int 21h
+    jmp MAIN_MENU
+
+SHOW:
+    mov ah,3Dh
+    mov al,0           
+    lea dx,fileName
+    int 21h
+    jc FILE_ERROR
+    mov fileH,ax
+
+    mov ah,3Fh
+    mov bx,fileH
+    lea dx,inputBuf
+    mov cx,200
+    int 21h
+
+    lea dx,inputBuf
+    mov ah,09h
+    int 21h
+
+    mov ah,3Eh
+    mov bx,fileH
+    int 21h
+    jmp MAIN_MENU
+
+FILE_ERROR:
+    lea dx,errMsg
+    mov ah,09h
+    int 21h
+    jmp MAIN_MENU
+
+QUIT:
+    mov ah,4Ch
+    int 21h
+
+MAIN ENDP
+END MAIN
+MAIN
